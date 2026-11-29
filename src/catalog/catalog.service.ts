@@ -85,7 +85,7 @@ export class CatalogService {
       .findOne(idOrSlugFilter(idOrSlug))
       .populate({
         path: 'category',
-        select: 'name nameAr slug parent productTypes',
+        select: 'name nameAr slug parent productTypes comparisonGroup',
       })
       .populate({
         path: 'deviceModel',
@@ -151,6 +151,21 @@ export class CatalogService {
       limit,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  async findDeviceModel(id: string): Promise<Record<string, unknown>> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Device model not found');
+    }
+    const model = await this.deviceModelModel
+      .findOne({ _id: new Types.ObjectId(id), isActive: true })
+      .populate({ path: 'category', select: 'name nameAr slug comparisonGroup' })
+      .lean()
+      .exec();
+    if (!model) {
+      throw new NotFoundException('Device model not found');
+    }
+    return model as unknown as Record<string, unknown>;
   }
 
   private async queryProducts(
@@ -327,6 +342,7 @@ export class CatalogService {
                       slug: 1,
                       parent: 1,
                       productTypes: 1,
+                      comparisonGroup: 1,
                     },
                   },
                 ],

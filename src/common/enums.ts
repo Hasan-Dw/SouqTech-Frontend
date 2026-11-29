@@ -66,3 +66,18 @@ export enum OfferSort {
   PriceDesc = 'price_desc',
   Newest = 'newest',
 }
+
+export enum ReportStatus {
+  Open = 'open',
+  InReview = 'in_review',
+  Resolved = 'resolved',
+  Dismissed = 'dismissed',
+}
+
+export enum ReportType {
+  PriceMismatch = 'price_mismatch',
+  Counterfeit = 'counterfeit',
+  Scam = 'scam',
+  BadActor = 'bad_actor',
+  Other = 'other',
+}

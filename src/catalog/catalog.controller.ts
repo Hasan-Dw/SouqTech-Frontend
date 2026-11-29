@@ -21,6 +21,12 @@ export class CatalogController {
     return this.catalogService.findDeviceModels(query);
   }
 
+  @Get('device-models/:id')
+  @ApiOperation({ summary: 'Get a device model by id' })
+  findDeviceModel(@Param('id') id: string) {
+    return this.catalogService.findDeviceModel(id);
+  }
+
   @Get(':idOrSlug')
   @ApiOperation({
     summary: 'Get product detail by id or slug, including active offers',

@@ -44,6 +44,9 @@ export class Product {
   @Prop({ type: [String], default: [] })
   aliases: string[];
 
+  @Prop({ trim: true, lowercase: true })
+  comparisonGroup?: string;
+
   @Prop({ type: MongooseSchema.Types.Mixed })
   specifications?: Record<string, string | number | boolean>;
 

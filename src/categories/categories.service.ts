@@ -1,8 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, PipelineStage } from 'mongoose';
+import { Model, PipelineStage, Types } from 'mongoose';
 import { idOrSlugFilter } from '../common/utils.js';
 import { Category, CategoryDocument } from './schemas/category.schema.js';
+import { CreateCategoryDto } from './dto/create-category.dto.js';
+import { UpdateCategoryDto } from './dto/update-category.dto.js';
 
 @Injectable()
 export class CategoriesService {
@@ -37,6 +39,39 @@ export class CategoriesService {
       .exec();
 
     return { ...category, children };
+  }
+
+  async create(dto: CreateCategoryDto): Promise<Record<string, unknown>> {
+    const exists = await this.categoryModel.exists({ slug: dto.slug });
+    if (exists) {
+      throw new ConflictException('Category slug already exists');
+    }
+    const doc = await this.categoryModel.create({
+      name: dto.name,
+      nameAr: dto.nameAr,
+      slug: dto.slug,
+      parent: dto.parentId ? new Types.ObjectId(dto.parentId) : undefined,
+      productTypes: dto.productTypes,
+      comparisonGroup: dto.slug,
+    });
+    return doc.toObject() as unknown as Record<string, unknown>;
+  }
+
+  async update(
+    id: string,
+    dto: UpdateCategoryDto,
+  ): Promise<Record<string, unknown>> {
+    const category = await this.categoryModel.findById(id).exec();
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+    const { name, nameAr, slug, productTypes } = dto;
+    if (name !== undefined) category.name = name;
+    if (nameAr !== undefined) category.nameAr = nameAr;
+    if (slug !== undefined) category.slug = slug;
+    if (productTypes !== undefined) category.productTypes = productTypes;
+    await category.save();
+    return category.toObject() as unknown as Record<string, unknown>;
   }
 
   private withProductCount(): PipelineStage[] {
