@@ -1,0 +1,246 @@
+import { request, type Paginated } from '../api/client'
+import {
+  docId,
+  mapCategory,
+  mapCompatibilityPart,
+  mapDeviceModel,
+  mapMerchant,
+  mapOffer,
+  mapProduct,
+  mapWorkshop,
+  type ApiCategory,
+  type ApiCompatibility,
+  type ApiDeviceModel,
+  type ApiMerchant,
+  type ApiOffer,
+  type ApiProduct,
+  type ApiService,
+} from '../api/mappers'
+import type {
+  Category,
+  CompatibilityPart,
+  Device,
+  DeviceModel,
+  MarketStats,
+  Merchant,
+  OfferWithMerchant,
+  Product,
+  Workshop,
+  WorkshopServiceItem,
+} from '../../types'
+
+export interface CatalogQuery {
+  q?: string
+  categoryId?: string
+  categorySlug?: string
+  brand?: string
+  type?: 'device' | 'spare_part'
+  sort?: 'relevance' | 'price_asc' | 'price_desc' | 'newest'
+  page?: number
+  limit?: number
+}
+
+async function listProducts(query: CatalogQuery = {}): Promise<Product[]> {
+  const params = new URLSearchParams()
+  if (query.q) params.set('q', query.q)
+  if (query.categoryId) params.set('categoryId', query.categoryId)
+  if (query.brand) params.set('brand', query.brand)
+  if (query.type) params.set('type', query.type)
+  if (query.sort) params.set('sort', query.sort)
+  params.set('page', String(query.page ?? 1))
+  params.set('limit', String(query.limit ?? 100))
+  const qs = params.toString()
+  const path = qs ? `/search?${qs}` : `/catalog?${qs}`
+  const result = await request<Paginated<ApiProduct>>(path)
+  return result.data.map(mapProduct)
+}
+
+export const catalogService = {
+  getCategories: async (): Promise<Category[]> => {
+    const raw = await request<ApiCategory[]>('/categories')
+    return raw.map(mapCategory)
+  },
+
+  getCategoryBySlug: async (slug: string): Promise<Category | null> => {
+    try {
+      const raw = await request<ApiCategory>(`/categories/${slug}`)
+      return mapCategory(raw)
+    } catch {
+      return null
+    }
+  },
+
+  getProducts: (query?: CatalogQuery) => listProducts(query),
+
+  getAllProducts: () => listProducts({ limit: 100 }),
+
+  getFeaturedProducts: () => listProducts({ limit: 8, sort: 'relevance' }),
+
+  getSpareParts: () => listProducts({ type: 'spare_part', limit: 100 }),
+
+  searchProducts: (query: string) =>
+    request<Paginated<ApiProduct>>(`/search?q=${encodeURIComponent(query)}&limit=20`).then(
+      (result) => result.data.map(mapProduct),
+    ),
+
+  getProductBySlug: async (slug: string): Promise<Product | null> => {
+    try {
+      const raw = await request<ApiProduct>(`/catalog/${slug}`)
+      return mapProduct(raw)
+    } catch {
+      return null
+    }
+  },
+
+  getProductById: async (id: string): Promise<Product | null> => {
+    try {
+      const raw = await request<ApiProduct>(`/catalog/${id}`)
+      return mapProduct(raw)
+    } catch {
+      return null
+    }
+  },
+
+  getProductsByIds: async (ids: string[]): Promise<Product[]> => {
+    const results = await Promise.all(ids.map((id) => catalogService.getProductById(id)))
+    return results.filter((p): p is Product => Boolean(p))
+  },
+
+  getOffersForProduct: async (productIdOrSlug: string): Promise<OfferWithMerchant[]> => {
+    const raw = await request<ApiOffer[]>(
+      `/offers?product=${encodeURIComponent(productIdOrSlug)}`,
+    )
+    return raw.map((offer) => {
+      const mapped = mapOffer(offer)
+      return { offer: mapped, merchant: mapped.merchant ?? fallbackMerchant(mapped.merchantId) }
+    })
+  },
+
+  getOffersByMerchant: async (merchantIdOrSlug: string): Promise<OfferWithMerchant[]> => {
+    const raw = await request<ApiOffer[]>(
+      `/offers?merchant=${encodeURIComponent(merchantIdOrSlug)}`,
+    )
+    return raw.map((offer) => {
+      const mapped = mapOffer(offer)
+      return { offer: mapped, merchant: mapped.merchant ?? fallbackMerchant(mapped.merchantId) }
+    })
+  },
+
+  getDevices: async (): Promise<DeviceModel[]> => {
+    const result = await request<Paginated<ApiDeviceModel>>('/catalog/device-models?limit=100')
+    return result.data.map(mapDeviceModel)
+  },
+
+  getDeviceBySlug: (slug: string) => catalogService.getDeviceById(slug),
+
+  getDeviceById: async (id: string): Promise<Device | null> => {
+    try {
+      const raw = await request<ApiDeviceModel>(`/catalog/device-models/${id}`)
+      const model = mapDeviceModel(raw)
+      const parts = await catalogService.getCompatibleParts(model.id)
+      return { ...model, compatibility: parts }
+    } catch {
+      return null
+    }
+  },
+
+  getCompatibilityForPart: (partId: string) =>
+    request<ApiCompatibility[]>(`/compatibility?partId=${encodeURIComponent(partId)}`),
+
+  getCompatibleParts: async (deviceModelId: string): Promise<CompatibilityPart[]> => {
+    try {
+      const raw = await request<ApiCompatibility[]>(
+        `/compatibility/device-models/${deviceModelId}/parts`,
+      )
+      return raw.map(mapCompatibilityPart).filter((p): p is CompatibilityPart => Boolean(p))
+    } catch {
+      return []
+    }
+  },
+
+  getMerchants: async (type?: 'store' | 'workshop'): Promise<Merchant[]> => {
+    const raw = await request<ApiMerchant[]>(
+      `/merchants${type ? `?type=${type}` : ''}`,
+    )
+    return raw.map(mapMerchant)
+  },
+
+  getMerchantBySlug: async (slug: string): Promise<Merchant | null> => {
+    try {
+      const raw = await request<ApiMerchant>(`/merchants/${slug}`)
+      return mapMerchant(raw)
+    } catch {
+      return null
+    }
+  },
+
+  getMerchantDetails: (merchantId: string) => catalogService.getMerchantBySlug(merchantId),
+
+  getWorkshops: async (): Promise<Workshop[]> => {
+    const raw = await request<ApiMerchant[]>('/merchants?type=workshop')
+    return raw.map(mapWorkshop)
+  },
+
+  getWorkshopBySlug: async (slug: string): Promise<Workshop | null> => {
+    const merchant = await catalogService.getMerchantBySlug(slug)
+    if (!merchant || merchant.type !== 'workshop') return null
+    return {
+      id: merchant.id,
+      slug: merchant.slug,
+      name: merchant.name,
+      city: merchant.city,
+      district: merchant.district,
+      address: merchant.address,
+      verified: merchant.verified,
+      type: 'workshop',
+      services: merchant.services ?? [],
+      monogram: merchant.monogram,
+      image: '/media/workshop-desk.jpg',
+      phone: merchant.phone,
+      description: merchant.description,
+      activeOfferCount: merchant.activeOfferCount,
+      createdAt: merchant.createdAt,
+    }
+  },
+
+  getWorkshopServices: async (workshopId?: string): Promise<WorkshopServiceItem[]> => {
+    if (!workshopId) return []
+    const merchant = await catalogService.getMerchantBySlug(workshopId)
+    return merchant?.services ?? []
+  },
+
+  getMarketStats: async (): Promise<MarketStats> => {
+    const raw = await request<{
+      products: number
+      offers: number
+      deviceModels: number
+      categories: number
+      merchants: number
+    }>('/stats')
+    return {
+      products: raw.products,
+      merchants: raw.merchants,
+      offers: raw.offers,
+      deviceModels: raw.deviceModels,
+      categories: raw.categories,
+    }
+  },
+
+  getPriceHistory: async (_productId?: string, _days?: number): Promise<import('../../types').PricePoint[]> => [],
+}
+
+function fallbackMerchant(id: string): import('../../types').Merchant {
+  return {
+    id,
+    slug: id,
+    name: 'Merchant',
+    city: '',
+    verified: true,
+    since: 0,
+    specialties: [],
+    monogram: 'ST',
+    type: 'store',
+  }
+}
+
+export { docId, mapOffer, type ApiOffer, type ApiService }
