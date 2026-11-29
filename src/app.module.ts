@@ -13,6 +13,8 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { OffersModule } from './offers/offers.module.js';
 import { SearchModule } from './search/search.module.js';
 import { CompatibilityModule } from './compatibility/compatibility.module.js';
+import { ComparisonsModule } from './comparisons/comparisons.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 import { AdminModule } from './admin/admin.module.js';
 import { CommonModule } from './common/common.module.js';
 import { HttpLoggerMiddleware } from './common/middleware/http-logger.middleware.js';
@@ -40,6 +42,8 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
     OffersModule,
     SearchModule,
     CompatibilityModule,
+    ComparisonsModule,
+    ReportsModule,
     AdminModule,
   ],
   controllers: [AppController],
