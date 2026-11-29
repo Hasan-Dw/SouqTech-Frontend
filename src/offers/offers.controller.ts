@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -41,9 +42,15 @@ export class OffersController {
   @Get()
   @ApiOperation({
     summary:
-      'List active offers for a product from approved merchants (comparison)',
+      'List active offers for a product or merchant (comparison / storefront)',
   })
   findAll(@Query() query: PublicOffersQueryDto) {
+    if (query.merchant && !query.product) {
+      return this.offersService.findActiveForMerchant(query.merchant, query);
+    }
+    if (!query.product) {
+      throw new BadRequestException('Provide product or merchant');
+    }
     return this.offersService.findActiveForProduct(query.product, query);
   }
 

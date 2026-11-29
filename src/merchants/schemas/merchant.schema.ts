@@ -50,6 +50,40 @@ export class Merchant {
 
   @Prop({ trim: true })
   statusReason?: string;
+
+  @Prop({ type: [String], default: [] })
+  specialties: string[];
+
+  @Prop({ trim: true })
+  district?: string;
+
+  @Prop({ trim: true })
+  address?: string;
+
+  @Prop({
+    type: [
+      {
+        name: { type: String, required: true, trim: true },
+        description: { type: String, trim: true },
+        price: { type: Number, min: 0 },
+        currency: { type: String, uppercase: true, trim: true, default: 'USD' },
+        unit: { type: String, trim: true },
+        turnaround: { type: String, trim: true },
+        isActive: { type: Boolean, default: true },
+      },
+    ],
+    default: [],
+  })
+  services: {
+    _id?: Types.ObjectId;
+    name: string;
+    description?: string;
+    price?: number;
+    currency?: string;
+    unit?: string;
+    turnaround?: string;
+    isActive?: boolean;
+  }[];
 }
 
 export const MerchantSchema = SchemaFactory.createForClass(Merchant);

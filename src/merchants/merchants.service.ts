@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,6 +11,8 @@ import { PaginatedResult } from '../common/dto/pagination.dto.js';
 import { idOrSlugFilter } from '../common/utils.js';
 import { Merchant, MerchantDocument } from './schemas/merchant.schema.js';
 import { ApplyMerchantDto } from './dto/apply-merchant.dto.js';
+import { UpdateMerchantDto } from './dto/update-merchant.dto.js';
+import { MerchantType } from '../common/enums.js';
 
 export const MERCHANT_PUBLIC_FIELDS = {
   name: 1,
@@ -17,9 +20,13 @@ export const MERCHANT_PUBLIC_FIELDS = {
   slug: 1,
   description: 1,
   city: 1,
+  district: 1,
+  address: 1,
   phone: 1,
   website: 1,
   type: 1,
+  specialties: 1,
+  services: 1,
   createdAt: 1,
   updatedAt: 1,
 };
@@ -96,20 +103,28 @@ export class MerchantsService {
       nameAr,
       description,
       city,
+      district,
+      address,
       phone,
       email,
       website,
       type,
+      specialties,
+      services,
     } = dto;
     return this.merchantModel.create({
       name,
       nameAr,
       description,
       city,
+      district,
+      address,
       phone,
       email,
       website,
       type,
+      specialties,
+      services,
       owner: new Types.ObjectId(ownerId),
       slug,
       status: MerchantStatus.Pending,
@@ -126,6 +141,38 @@ export class MerchantsService {
       .lean()
       .exec();
     return docs as unknown as Record<string, unknown>[];
+  }
+
+  async updateOwn(
+    ownerId: string,
+    merchantId: string,
+    dto: UpdateMerchantDto,
+  ): Promise<Record<string, unknown>> {
+    const merchant = await this.findById(merchantId);
+    if (merchant.owner.toString() !== ownerId) {
+      throw new ForbiddenException('You can only manage your own merchant profile');
+    }
+    const allowed = [
+      'name',
+      'nameAr',
+      'description',
+      'city',
+      'district',
+      'address',
+      'phone',
+      'email',
+      'website',
+      'specialties',
+      'services',
+    ] as const;
+    for (const key of allowed) {
+      const value = dto[key];
+      if (value !== undefined) {
+        (merchant as unknown as Record<string, unknown>)[key] = value;
+      }
+    }
+    await merchant.save();
+    return merchant.toObject() as unknown as Record<string, unknown>;
   }
 
   async listForAdmin(query: {
@@ -173,9 +220,11 @@ export class MerchantsService {
     return merchant.toObject() as unknown as Record<string, unknown>;
   }
 
-  async findPublic(): Promise<Record<string, unknown>[]> {
+  async findPublic(type?: MerchantType): Promise<Record<string, unknown>[]> {
+    const match: Record<string, unknown> = { status: MerchantStatus.Approved };
+    if (type) match.type = type;
     const pipeline: PipelineStage[] = [
-      ...this.publicPipeline({ status: MerchantStatus.Approved }),
+      ...this.publicPipeline(match),
       { $sort: { name: 1 } },
     ];
     return this.merchantModel.aggregate(pipeline).exec();

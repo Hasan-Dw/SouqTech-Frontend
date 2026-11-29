@@ -3,7 +3,9 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -12,11 +14,20 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { IsEnum, IsOptional } from 'class-validator';
 import { MerchantsService } from './merchants.service.js';
 import { ApplyMerchantDto } from './dto/apply-merchant.dto.js';
+import { UpdateMerchantDto } from './dto/update-merchant.dto.js';
+import { MerchantType } from '../common/enums.js';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+
+class ListMerchantsQueryDto {
+  @IsOptional()
+  @IsEnum(MerchantType)
+  type?: MerchantType;
+}
 
 @ApiTags('merchants')
 @Controller('merchants')
@@ -42,10 +53,32 @@ export class MerchantsController {
     return this.merchantsService.listMine(user.userId);
   }
 
+  @Get('me')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'List the current user’s own merchant profiles' })
+  myMerchants(@CurrentUser() user: AuthUser) {
+    return this.merchantsService.listMine(user.userId);
+  }
+
+  @Patch(':id')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'Update your own merchant profile (ownership enforced)',
+  })
+  update(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() dto: UpdateMerchantDto,
+  ) {
+    return this.merchantsService.updateOwn(user.userId, id, dto);
+  }
+
   @Get()
   @ApiOperation({ summary: 'List approved merchants (public directory)' })
-  findAll() {
-    return this.merchantsService.findPublic();
+  findAll(@Query() query: ListMerchantsQueryDto) {
+    return this.merchantsService.findPublic(query.type);
   }
 
   @Get(':idOrSlug')

@@ -1,7 +1,13 @@
-import { OmitType } from '@nestjs/mapped-types';
-import { CreateMerchantDto } from './create-merchant.dto.js';
+import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+import { MerchantType } from '../../common/enums.js';
+import { UpdateMerchantDto } from './update-merchant.dto.js';
 
-export class ApplyMerchantDto extends OmitType(CreateMerchantDto, [
-  'ownerId',
-  'status',
-] as const) {}
+export class ApplyMerchantDto extends UpdateMerchantDto {
+  @IsString()
+  @MaxLength(200)
+  declare name: string;
+
+  @IsOptional()
+  @IsEnum(MerchantType)
+  type?: MerchantType;
+}

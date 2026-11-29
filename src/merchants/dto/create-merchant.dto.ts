@@ -1,4 +1,6 @@
 import {
+  ArrayUnique,
+  IsArray,
   IsEmail,
   IsEnum,
   IsMongoId,
@@ -49,4 +51,10 @@ export class CreateMerchantDto {
   @IsOptional()
   @IsEnum(MerchantStatus)
   status?: MerchantStatus;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsString({ each: true })
+  specialties?: string[];
 }

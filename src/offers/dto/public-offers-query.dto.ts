@@ -6,8 +6,13 @@ import {
 } from '../../common/enums.js';
 
 export class PublicOffersQueryDto {
+  @IsOptional()
   @IsString()
-  product: string;
+  product?: string;
+
+  @IsOptional()
+  @IsString()
+  merchant?: string;
 
   @IsOptional()
   @IsEnum(OfferCondition)

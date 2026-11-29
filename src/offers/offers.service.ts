@@ -76,6 +76,42 @@ export class OffersService {
     });
   }
 
+  async findActiveForMerchant(
+    merchantRef: string,
+    query: Pick<
+      PublicOffersQueryDto,
+      'condition' | 'availability' | 'sort'
+    > = {},
+  ): Promise<Record<string, unknown>[]> {
+    const merchant = await this.merchantsService.findPublicByIdOrSlug(
+      merchantRef,
+    );
+    const merchantId = merchant._id as Types.ObjectId;
+
+    const filter: Record<string, unknown> = {
+      merchant: merchantId,
+      status: OfferStatus.Active,
+    };
+    if (query.condition) filter.condition = query.condition;
+    if (query.availability) filter.availability = query.availability;
+
+    const offers = await this.offerModel
+      .find(filter)
+      .sort(this.sortSpec(query.sort))
+      .populate({ path: 'product', select: 'name nameAr slug brand type category' })
+      .populate({ path: 'merchant', select: MERCHANT_PUBLIC_FIELDS })
+      .lean()
+      .exec();
+
+    return offers.map((offer) => {
+      const { _id, __v, ...rest } = offer as unknown as Record<
+        string,
+        unknown
+      > & { _id: unknown; __v?: number };
+      return { id: _id, ...rest };
+    });
+  }
+
   async createForUser(
     user: AuthUser,
     dto: MerchantOfferDto,
@@ -147,6 +183,8 @@ export class OffersService {
     }
     const offers = await this.offerModel
       .find({ merchant: { $in: merchantIds } })
+      .populate({ path: 'product', select: 'name nameAr slug brand type category' })
+      .populate({ path: 'merchant', select: 'name slug' })
       .sort({ updatedAt: -1 })
       .lean()
       .exec();
