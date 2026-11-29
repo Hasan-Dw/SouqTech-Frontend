@@ -1,0 +1,30 @@
+import {
+  Boxes,
+  ClipboardList,
+  FileWarning,
+  GitBranch,
+  History,
+  LayoutDashboard,
+  Monitor,
+  Settings,
+  ShieldCheck,
+  Store,
+  Tags,
+  Users,
+} from 'lucide-react'
+
+export const adminNav = [
+  { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/admin/merchants', label: 'Merchants', icon: Store },
+  { to: '/admin/merchant-applications', label: 'Applications', icon: ClipboardList },
+  { to: '/admin/products', label: 'Products', icon: Boxes },
+  { to: '/admin/categories', label: 'Categories', icon: Tags },
+  { to: '/admin/brands', label: 'Brands', icon: ShieldCheck },
+  { to: '/admin/devices', label: 'Devices', icon: Monitor },
+  { to: '/admin/compatibility', label: 'Compatibility', icon: GitBranch },
+  { to: '/admin/offers', label: 'Offers', icon: Tags },
+  { to: '/admin/users', label: 'Users', icon: Users },
+  { to: '/admin/reports', label: 'Reports', icon: FileWarning },
+  { to: '/admin/audit-logs', label: 'Audit logs', icon: History },
+  { to: '/admin/settings', label: 'Settings', icon: Settings },
+]
