@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { HydratedDocument } from 'mongoose';
+import { HydratedDocument, Types } from 'mongoose';
 import { UserRole, UserStatus } from '../../common/enums.js';
 
 export type UserDocument = HydratedDocument<User>;
@@ -31,6 +31,32 @@ export class User {
 
   @Prop({ trim: true })
   phone?: string;
+
+  @Prop({ trim: true })
+  city?: string;
+
+  @Prop({ trim: true })
+  address?: string;
+
+  @Prop({ type: [Types.ObjectId], ref: 'Product', default: [] })
+  favorites: Types.ObjectId[];
+
+  @Prop({
+    type: [
+      {
+        name: { type: String, trim: true },
+        productIds: { type: [Types.ObjectId], ref: 'Product' },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    default: [],
+  })
+  savedComparisons: {
+    _id?: Types.ObjectId;
+    name?: string;
+    productIds: Types.ObjectId[];
+    createdAt?: Date;
+  }[];
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
