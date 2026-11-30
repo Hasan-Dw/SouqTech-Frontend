@@ -4,7 +4,6 @@ import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import { SearchOverlay } from './SearchOverlay'
 import { CompareTray } from './CompareTray'
-import { ScrollTelemetry } from './ScrollTelemetry'
 
 export function SiteLayout() {
   return (
@@ -17,7 +16,6 @@ export function SiteLayout() {
         <Footer />
         <SearchOverlay />
         <CompareTray />
-        <ScrollTelemetry />
       </div>
     </TooltipProvider>
   )

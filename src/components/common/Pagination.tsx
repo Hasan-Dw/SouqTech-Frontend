@@ -10,6 +10,7 @@ interface PaginationProps {
   onLimitChange?: (limit: number) => void
   limitOptions?: number[]
   isLoading?: boolean
+  compact?: boolean
   className?: string
 }
 
@@ -41,6 +42,7 @@ export function Pagination({
   onLimitChange,
   limitOptions,
   isLoading = false,
+  compact = false,
   className,
 }: PaginationProps) {
   if (totalPages <= 1 && !onLimitChange) return null
@@ -49,10 +51,16 @@ export function Pagination({
     if (next >= 1 && next <= totalPages && next !== page && !isLoading) onPageChange(next)
   }
 
+  const size = compact ? 'h-7 min-w-7 px-1.5 text-[10px]' : 'h-9 min-w-9 px-2 text-[11px]'
+
   return (
     <nav
       aria-label="Pagination"
-      className={cn('flex flex-wrap items-center justify-between gap-3', className)}
+      className={cn(
+        'flex flex-wrap items-center gap-3',
+        compact ? 'justify-center' : 'justify-between',
+        className,
+      )}
     >
       <div className="flex items-center gap-2">
         {onLimitChange && limit !== undefined && (
@@ -72,7 +80,7 @@ export function Pagination({
             </select>
           </label>
         )}
-        {typeof total === 'number' && (
+        {!compact && typeof total === 'number' && (
           <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted/70">
             {total.toLocaleString()} total
           </span>
@@ -81,21 +89,23 @@ export function Pagination({
 
       {totalPages > 1 && (
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => go(1)}
-            disabled={page <= 1 || isLoading}
-            aria-label="First page"
-            className={cn(buttonBase, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
-          >
-            <ChevronsLeft size={14} />
-          </button>
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => go(1)}
+              disabled={page <= 1 || isLoading}
+              aria-label="First page"
+              className={cn(buttonBase, size, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
+            >
+              <ChevronsLeft size={14} />
+            </button>
+          )}
           <button
             type="button"
             onClick={() => go(page - 1)}
             disabled={page <= 1 || isLoading}
             aria-label="Previous page"
-            className={cn(buttonBase, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
+            className={cn(buttonBase, size, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
           >
             <ChevronLeft size={14} />
           </button>
@@ -104,7 +114,7 @@ export function Pagination({
             entry === 'ellipsis' ? (
               <span
                 key={`ellipsis-${index}`}
-                className="flex h-9 min-w-7 items-center justify-center font-mono text-[11px] text-muted/60"
+                className={cn('flex items-center justify-center font-mono text-muted/60', size)}
                 aria-hidden
               >
                 …
@@ -119,6 +129,7 @@ export function Pagination({
                 aria-current={entry === page ? 'page' : undefined}
                 className={cn(
                   buttonBase,
+                  size,
                   entry === page
                     ? 'border-signal/60 bg-signal/10 text-signal'
                     : 'border-white/12 text-chrome/70 hover:border-white/30 hover:text-frost',
@@ -134,19 +145,21 @@ export function Pagination({
             onClick={() => go(page + 1)}
             disabled={page >= totalPages || isLoading}
             aria-label="Next page"
-            className={cn(buttonBase, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
+            className={cn(buttonBase, size, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
           >
             <ChevronRight size={14} />
           </button>
-          <button
-            type="button"
-            onClick={() => go(totalPages)}
-            disabled={page >= totalPages || isLoading}
-            aria-label="Last page"
-            className={cn(buttonBase, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
-          >
-            <ChevronsRight size={14} />
-          </button>
+          {!compact && (
+            <button
+              type="button"
+              onClick={() => go(totalPages)}
+              disabled={page >= totalPages || isLoading}
+              aria-label="Last page"
+              className={cn(buttonBase, size, 'border-white/12 text-muted hover:border-white/30 hover:text-frost')}
+            >
+              <ChevronsRight size={14} />
+            </button>
+          )}
         </div>
       )}
     </nav>

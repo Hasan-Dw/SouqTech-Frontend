@@ -371,7 +371,7 @@ export function mapDeviceModel(raw: ApiDeviceModel): DeviceModel {
   const category =
     typeof raw.category === 'object' && raw.category ? raw.category : null
   const categorySlug = category?.slug ?? (typeof raw.category === 'string' ? raw.category : '')
-  const name = raw.modelAr ? `${raw.brand} ${raw.model}` : `${raw.brand} ${raw.model}`
+  const name = `${raw.brand} ${raw.model}`
   return {
     id: docId(raw),
     slug: docId(raw),
@@ -420,7 +420,7 @@ export function mapCompatibilityPart(raw: ApiCompatibility): {
   return {
     id: docId(raw),
     partId: docId(part),
-    part: part.nameAr ?? part.name ?? 'Spare part',
+    part: part.name ?? part.nameAr ?? 'Spare part',
     partSlug: part.slug,
     category: part.type === 'spare_part' ? 'Spare part' : 'Part',
     status: mapCompatibilityStatus(raw.status),

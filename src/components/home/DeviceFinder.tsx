@@ -237,10 +237,9 @@ export function DeviceFinder() {
                 <DeviceRail devices={devices} activeId={selectedId} onSelect={setActiveId} />
                 <div className="mt-3">
                   <Pagination
+                    compact
                     page={result?.page ?? page}
                     totalPages={result?.totalPages ?? 1}
-                    total={result?.total}
-                    limit={result?.limit ?? 8}
                     isLoading={isFetching}
                     onPageChange={setPage}
                   />
