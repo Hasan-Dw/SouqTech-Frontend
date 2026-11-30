@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Cpu, ScanLine, Sparkles } from 'lucide-react'
-import { useDevices } from '../../lib/hooks/useCatalog'
+import { useDeviceById, useDeviceModelsPage } from '../../lib/hooks/useCatalog'
+import { Pagination } from '../common/Pagination'
 import { cn } from '../../lib/utils'
 import type { Device } from '../../types'
 import { Badge } from '../ui/badge'
@@ -170,9 +171,15 @@ function CompatibilityPanel({ device }: { device: Device }) {
 }
 
 export function DeviceFinder() {
-  const { data: devices = [], isLoading } = useDevices()
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useDeviceModelsPage({ page, limit: 8 })
+  const devices = result?.data ?? []
+  const total = result?.total ?? 0
   const [activeId, setActiveId] = useState<string | null>(null)
-  const active = devices.find((device) => device.id === activeId) ?? devices[0]
+  const selectedId = activeId ?? devices[0]?.id ?? null
+  const { data: fetched } = useDeviceById(selectedId ?? undefined)
+  const pageMatch = devices.find((device) => device.id === selectedId)
+  const active: Device | undefined = fetched ?? pageMatch
 
   return (
     <section
@@ -203,7 +210,7 @@ export function DeviceFinder() {
               <DataNote />
               <Button asChild variant="ghost" size="sm">
                 <Link to="/device-finder">
-                  All 214 devices <ArrowUpRight size={13} />
+                  All {total} devices <ArrowUpRight size={13} />
                 </Link>
               </Button>
             </>
@@ -223,9 +230,21 @@ export function DeviceFinder() {
                   <span className="flex items-center gap-2 eyebrow text-chrome/70">
                     <ScanLine size={12} className="text-signal" /> Select a device
                   </span>
-                  <span className="micro text-muted/60">{devices.length} of 214</span>
+                  <span className="micro text-muted/60">
+                    {isLoading ? '…' : `${devices.length} of ${total}`}
+                  </span>
                 </div>
-                <DeviceRail devices={devices} activeId={active?.id ?? null} onSelect={setActiveId} />
+                <DeviceRail devices={devices} activeId={selectedId} onSelect={setActiveId} />
+                <div className="mt-3">
+                  <Pagination
+                    page={result?.page ?? page}
+                    totalPages={result?.totalPages ?? 1}
+                    total={result?.total}
+                    limit={result?.limit ?? 8}
+                    isLoading={isFetching}
+                    onPageChange={setPage}
+                  />
+                </div>
                 <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3">
                   <Cpu size={11} className="text-signal/70" />
                   <span className="micro text-muted/70">
