@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowUpRight, Cpu, Search, ScanLine } from 'lucide-react'
 import { PageHero } from '../components/common/PageHero'
 import { EmptyState } from '../components/common/EmptyState'
+import { Pagination } from '../components/common/Pagination'
 import { Skeleton } from '../components/common/Primitives'
 import { Input } from '../components/ui/input'
 import { Button } from '../components/ui/button'
 import { StatusPill } from '../components/common/StatusPill'
-import { useDevices, useSpareParts, useDeviceById } from '../lib/hooks/useCatalog'
+import { useDeviceModelsPage, useSpareParts, useDeviceById } from '../lib/hooks/useCatalog'
+import { useDebouncedValue } from '../lib/hooks/useDebouncedValue'
 import { cn, formatPrice } from '../lib/utils'
 import type { Device } from '../types'
 
@@ -58,29 +60,31 @@ function DeviceCard({
 }
 
 export function DeviceFinderPage() {
-  const { data: devices = [], isLoading } = useDevices()
   const { data: parts = [] } = useSpareParts()
   const [params] = useSearchParams()
   const [activeId, setActiveId] = useState<string | null>(params.get('device'))
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const debouncedQuery = useDebouncedValue(query)
 
-  const filtered = useMemo(() => {
-    const normalized = query.trim().toLowerCase()
-    if (!normalized) return devices
-    return devices.filter((device) =>
-      [device.name, device.brand, device.subtitle, device.catalogCode]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalized),
-    )
-  }, [devices, query])
+  const { data: result, isLoading, isFetching } = useDeviceModelsPage({
+    q: debouncedQuery || undefined,
+    page,
+    limit: 20,
+  })
+  const devices = result?.data ?? []
+  const total = result?.total ?? 0
 
-  const active = devices.find((device) => device.id === activeId || device.slug === activeId) ?? filtered[0]
+  const selectedId = activeId ?? devices[0]?.id ?? null
+  const pageMatch = devices.find(
+    (device) => device.id === selectedId || device.slug === selectedId,
+  )
+  const { data: activeDevice } = useDeviceById(selectedId ?? undefined)
+  const active = activeDevice ?? pageMatch
   const relatedParts = active
     ? parts.filter((part) => part.deviceModelId === active.id)
     : []
 
-  const { data: activeDevice } = useDeviceById(active?.id)
   const compatibility = activeDevice?.compatibility ?? []
 
   const counts = activeDevice
@@ -117,7 +121,7 @@ export function DeviceFinderPage() {
                     <ScanLine size={12} className="text-signal" /> Your device
                   </span>
                   <span className="micro text-muted/60">
-                    {filtered.length} of {devices.length}
+                    {isLoading ? '…' : `${devices.length} of ${total}`}
                   </span>
                 </div>
                 <div className="border-b border-white/10 p-3">
@@ -125,7 +129,10 @@ export function DeviceFinderPage() {
                     <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                     <Input
                       value={query}
-                      onChange={(event) => setQuery(event.target.value)}
+                      onChange={(event) => {
+                        setQuery(event.target.value)
+                        setPage(1)
+                      }}
                       placeholder="Filter devices…"
                       className="h-10 pl-8 text-[11px]"
                       aria-label="Filter devices"
@@ -137,12 +144,12 @@ export function DeviceFinderPage() {
                     Array.from({ length: 4 }).map((_, index) => (
                       <Skeleton key={index} className="aspect-[16/9]" />
                     ))
-                  ) : filtered.length === 0 ? (
+                  ) : devices.length === 0 ? (
                     <p className="px-2 py-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                       No devices match
                     </p>
                   ) : (
-                    filtered.map((device) => (
+                    devices.map((device) => (
                       <DeviceCard
                         key={device.id}
                         device={device}
@@ -151,6 +158,16 @@ export function DeviceFinderPage() {
                       />
                     ))
                   )}
+                </div>
+                <div className="border-t border-white/10 p-3">
+                  <Pagination
+                    page={result?.page ?? page}
+                    totalPages={result?.totalPages ?? 1}
+                    total={result?.total}
+                    limit={result?.limit ?? 20}
+                    isLoading={isFetching}
+                    onPageChange={setPage}
+                  />
                 </div>
               </div>
             </div>
