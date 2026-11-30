@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   Truck,
 } from 'lucide-react'
-import { useOffers, usePriceHistory, useProductBySlug } from '../../lib/hooks/useCatalog'
+import { useFeaturedProducts, useOffers, usePriceHistory } from '../../lib/hooks/useCatalog'
 import {
   availabilityMeta,
   cn,
@@ -152,7 +152,8 @@ function OfferRow({
 export function CompareSection() {
   const [range, setRange] = useState<Range>(90)
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null)
-  const { data: product } = useProductBySlug('asus-rog-zephyrus-g16-2025')
+  const { data: featured = [] } = useFeaturedProducts()
+  const product = featured.find((entry) => entry.priceFrom != null) ?? featured[0]
   const { data: offers = [] } = useOffers(product?.id ?? '')
   const { data: history = [], isFetching } = usePriceHistory(product?.id ?? '', range)
 
@@ -206,7 +207,7 @@ export function CompareSection() {
               <div className="relative aspect-[4/3] overflow-hidden bg-[#050912]">
                 <img
                   src={product?.image ?? '/media/hero-laptop.jpg'}
-                  alt={product?.name ?? 'ASUS ROG Zephyrus G16'}
+                  alt={product?.name ?? 'Featured product'}
                   className="hero-device-mask h-full w-full object-cover opacity-95 mix-blend-screen"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080d19] via-transparent to-transparent" />
@@ -215,20 +216,22 @@ export function CompareSection() {
                   <Badge tone="signal">Live index</Badge>
                 </div>
                 <span className="absolute bottom-3 right-3 micro text-white/45">
-                  {product?.catalogCode ?? 'ST-LP-001'}
+                  {product?.catalogCode ?? '—'}
                 </span>
               </div>
 
               <div className="p-5 text-frost">
-                <div className="flex items-center gap-2">
-                  <span className="mono text-[10px] uppercase tracking-[0.16em] text-signal">
-                    {product?.brand ?? 'ASUS'}
-                  </span>
-                  <span className="h-1 w-1 rounded-full bg-white/20" />
-                  <span className="micro text-muted">{product?.released ?? '2025'}</span>
-                </div>
+                {product && (
+                  <div className="flex items-center gap-2">
+                    <span className="mono text-[10px] uppercase tracking-[0.16em] text-signal">
+                      {product.brand}
+                    </span>
+                    <span className="h-1 w-1 rounded-full bg-white/20" />
+                    <span className="micro text-muted">{product.released}</span>
+                  </div>
+                )}
                 <h3 className="mt-2 font-display text-[1.6rem] font-medium leading-[1.05] tracking-[-0.03em]">
-                  {product?.name ?? 'ASUS ROG Zephyrus G16'}
+                  {product?.name ?? 'Featured product'}
                 </h3>
                 <p className="mt-2 text-[12px] leading-relaxed text-chrome/55">
                   {product?.summary}

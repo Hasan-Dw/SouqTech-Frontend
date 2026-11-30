@@ -4,6 +4,7 @@ import { BadgeCheck } from 'lucide-react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Pagination } from '../../components/common/Pagination'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
 import { useAdminMerchants, useAdminMutations } from '../../lib/hooks/useApi'
@@ -18,10 +19,14 @@ const STATUS_TONE: Record<string, 'signal' | 'ember' | 'muted' | 'electric'> = {
 
 export function AdminMerchantsPage() {
   const [statusFilter, setStatusFilter] = useState<MerchantStatus | 'ALL'>('ALL')
-  const { data: merchants = [], isLoading } = useAdminMerchants(
-    statusFilter === 'ALL' ? undefined : statusFilter,
-  )
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminMerchants({
+    status: statusFilter === 'ALL' ? undefined : statusFilter,
+    page,
+    limit: 20,
+  })
   const { setMerchantStatus } = useAdminMutations()
+  const merchants = result?.data ?? []
 
   return (
     <DashboardShell
@@ -35,7 +40,7 @@ export function AdminMerchantsPage() {
           <button
             key={entry}
             type="button"
-            onClick={() => setStatusFilter(entry)}
+            onClick={() => { setStatusFilter(entry); setPage(1) }}
             className={`border px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.12em] transition-colors ${
               statusFilter === entry
                 ? 'border-signal/50 bg-signal/10 text-signal'
@@ -176,6 +181,15 @@ export function AdminMerchantsPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       {setMerchantStatus.isError && (
         <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-ember">
           {setMerchantStatus.error instanceof Error ? setMerchantStatus.error.message : 'Update failed'}

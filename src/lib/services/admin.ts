@@ -34,10 +34,12 @@ function qs(params: Record<string, string | number | boolean | undefined>): stri
 export const adminService = {
   getStats: () => request<AdminStats>('/admin/stats', auth),
 
-  getMerchants: (status?: MerchantStatus) =>
-    request<ApiMerchant[]>(`/admin/merchants${qs({ status: status?.toLowerCase() })}`, auth).then((r) =>
-      r.map(mapMerchant),
-    ),
+  getMerchants: (params: { status?: MerchantStatus; page?: number; limit?: number }) =>
+    request<Paginated<ApiMerchant>>(`/admin/merchants${qs({
+      status: params.status?.toLowerCase(),
+      page: params.page,
+      limit: params.limit,
+    })}`, auth).then((r) => ({ ...r, data: r.data.map(mapMerchant) })),
 
   setMerchantStatus: (id: string, status: MerchantStatus, reason?: string) =>
     request<ApiMerchant>(`/admin/merchants/${id}/status`, {
@@ -99,7 +101,10 @@ export const adminService = {
     }).then(mapCategory),
 
   getDeviceModels: (params: { q?: string; page?: number; limit?: number }) =>
-    request<Paginated<Record<string, unknown>>>(`/admin/device-models${qs(params)}`, auth),
+    request<Paginated<Record<string, unknown>>>(`/admin/device-models${qs(params)}`, auth).then((r) => ({
+      ...r,
+      data: r.data.map(mapAdminDeviceModel),
+    })),
 
   getOffers: (params: { status?: string; merchantId?: string; page?: number; limit?: number }) =>
     request<Paginated<Record<string, unknown>>>(`/admin/offers${qs(params)}`, auth).then((r) => ({
@@ -159,6 +164,30 @@ export const adminService = {
 export const reportsService = {
   submit: (input: { type: string; entityType: string; entityId: string; subject?: string; detail: string }) =>
     request<unknown>('/reports', { method: 'POST', body: JSON.stringify(input) }),
+}
+
+export interface AdminDeviceModel {
+  id: string
+  brand: string
+  model: string
+  modelNumber?: string
+  year?: number
+  catalogCode?: string
+  image?: string
+  slug?: string
+}
+
+function mapAdminDeviceModel(raw: Record<string, unknown>): AdminDeviceModel {
+  return {
+    id: docId(raw) || String(raw.id ?? ''),
+    brand: String(raw.brand ?? ''),
+    model: String(raw.model ?? ''),
+    modelNumber: raw.modelNumber as string | undefined,
+    year: raw.year as number | undefined,
+    catalogCode: raw.catalogCode as string | undefined,
+    image: raw.image as string | undefined,
+    slug: raw.slug as string | undefined,
+  }
 }
 
 function mapAdminUser(raw: Record<string, unknown>): AdminUser {

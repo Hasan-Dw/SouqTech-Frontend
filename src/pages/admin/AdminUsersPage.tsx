@@ -4,9 +4,11 @@ import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
 import { Input } from '../../components/ui/input'
 import { Select } from '../../components/common/Form'
+import { Pagination } from '../../components/common/Pagination'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
 import { useAdminMutations, useAdminUsers } from '../../lib/hooks/useApi'
+import { useDebouncedValue } from '../../lib/hooks/useDebouncedValue'
 
 const ROLE_TONE: Record<string, 'signal' | 'electric' | 'ember' | 'muted'> = {
   customer: 'muted',
@@ -17,13 +19,16 @@ const ROLE_TONE: Record<string, 'signal' | 'electric' | 'ember' | 'muted'> = {
 export function AdminUsersPage() {
   const [query, setQuery] = useState('')
   const [role, setRole] = useState<string>('ALL')
-  const { data: page, isLoading } = useAdminUsers({
-    q: query || undefined,
+  const [page, setPage] = useState(1)
+  const debouncedQuery = useDebouncedValue(query)
+  const { data: result, isLoading, isFetching } = useAdminUsers({
+    q: debouncedQuery || undefined,
     role: role === 'ALL' ? undefined : role,
-    limit: 100,
+    page,
+    limit: 20,
   })
   const { updateUser } = useAdminMutations()
-  const users = page?.data ?? []
+  const users = useMemo(() => result?.data ?? [], [result])
 
   const byRole = useMemo(() => {
     return users.reduce<Record<string, number>>((acc, user) => {
@@ -51,14 +56,14 @@ export function AdminUsersPage() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setPage(1) }}
             placeholder="Search name or email…"
             className="h-10 max-w-xs"
             aria-label="Search users"
           />
           <Select
             value={role}
-            onChange={(event) => setRole(event.target.value)}
+            onChange={(event) => { setRole(event.target.value); setPage(1) }}
             className="h-10 w-40"
           >
             <option value="ALL">All roles</option>
@@ -144,8 +149,17 @@ export function AdminUsersPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {users.length} accounts{page ? ` of ${page.total}` : ''} · role changes restricted to admins
+        {users.length} accounts{result ? ` of ${result.total}` : ''} · role changes restricted to admins
       </p>
     </DashboardShell>
   )

@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
+import { Pagination } from '../../components/common/Pagination'
 import { Select } from '../../components/common/Form'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
@@ -20,13 +21,15 @@ const toUpper = (value: string): CompatibilityStatus =>
 
 export function AdminCompatibilityPage() {
   const [statusFilter, setStatusFilter] = useState<CompatibilityStatus | 'ALL'>('ALL')
-  const { data: page, isLoading } = useAdminCompatibilities({
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminCompatibilities({
     status: statusFilter === 'ALL' ? undefined : statusFilter.toLowerCase(),
-    limit: 100,
+    page,
+    limit: 20,
   })
   const { reviewCompatibility } = useAdminMutations()
 
-  const records = useMemo(() => page?.data ?? [], [page])
+  const records = result?.data ?? []
 
   return (
     <DashboardShell
@@ -47,13 +50,14 @@ export function AdminCompatibilityPage() {
         <div className="mt-5 flex flex-wrap gap-3">
           <Select
             value={statusFilter}
-            onChange={(event) =>
+            onChange={(event) => {
               setStatusFilter(event.target.value as CompatibilityStatus | 'ALL')
-            }
+              setPage(1)
+            }}
             className="h-10 w-56"
           >
             <option value="ALL">All statuses</option>
-            {STATUSES.map((status) => (
+            {STATUSES.filter((status) => status !== 'UNKNOWN').map((status) => (
               <option key={status} value={status}>{compatibilityMeta[status].label}</option>
             ))}
           </Select>
@@ -128,8 +132,17 @@ export function AdminCompatibilityPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {records.length} records · reviews are written to the audit log
+        {records.length} records{result ? ` of ${result.total}` : ''} · reviews are written to the audit log
       </p>
     </DashboardShell>
   )

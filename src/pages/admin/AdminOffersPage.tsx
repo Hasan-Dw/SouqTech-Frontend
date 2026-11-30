@@ -3,6 +3,7 @@ import { BadgeCheck } from 'lucide-react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Pagination } from '../../components/common/Pagination'
 import { Input } from '../../components/ui/input'
 import { Select } from '../../components/common/Form'
 import { Skeleton } from '../../components/common/Primitives'
@@ -17,12 +18,14 @@ const AVAIL_LABEL: Record<string, string> = {
 export function AdminOffersPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'ALL' | 'active' | 'inactive'>('ALL')
-  const { data: page, isLoading } = useAdminOffers({
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminOffers({
     status: status === 'ALL' ? undefined : status,
-    limit: 100,
+    page,
+    limit: 20,
   })
   const { updateOffer } = useAdminMutations()
-  const offers = page?.data ?? []
+  const offers = useMemo(() => result?.data ?? [], [result])
 
   const filtered = useMemo(() => {
     const normalized = query.trim().toLowerCase()
@@ -61,7 +64,7 @@ export function AdminOffersPage() {
           />
           <Select
             value={status}
-            onChange={(event) => setStatus(event.target.value as typeof status)}
+            onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1) }}
             className="h-10 w-44"
           >
             <option value="ALL">Any status</option>
@@ -143,8 +146,17 @@ export function AdminOffersPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {filtered.length} offers · moderation changes are audited
+        {filtered.length} offers{result ? ` of ${result.total}` : ''} · moderation changes are audited
       </p>
     </DashboardShell>
   )

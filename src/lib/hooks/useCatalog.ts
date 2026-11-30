@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
-import { catalogService } from '../services/catalog'
+import { catalogService, getCatalogBrands, searchCatalog, type CatalogQuery } from '../services/catalog'
 
 export function useFeaturedProducts() {
   return useQuery({
@@ -13,6 +13,7 @@ export function useProductBySlug(slug: string) {
   return useQuery({
     queryKey: ['products', 'slug', slug],
     queryFn: () => catalogService.getProductBySlug(slug),
+    enabled: Boolean(slug),
     staleTime: 60_000,
   })
 }
@@ -35,6 +36,23 @@ export function useSearchProducts(query: string) {
   })
 }
 
+export function useProductSearch(query: CatalogQuery) {
+  return useQuery({
+    queryKey: ['products', 'search-page', query],
+    queryFn: () => searchCatalog(query),
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useCatalogBrands() {
+  return useQuery({
+    queryKey: ['catalog', 'brands'],
+    queryFn: getCatalogBrands,
+    staleTime: 5 * 60_000,
+  })
+}
+
 export function useCategories() {
   return useQuery({
     queryKey: ['categories'],
@@ -47,6 +65,7 @@ export function useOffers(productId: string) {
   return useQuery({
     queryKey: ['offers', productId],
     queryFn: () => catalogService.getOffersForProduct(productId),
+    enabled: Boolean(productId),
     staleTime: 60_000,
   })
 }
@@ -55,6 +74,7 @@ export function usePriceHistory(productId: string, days: number) {
   return useQuery({
     queryKey: ['price-history', productId, days],
     queryFn: () => catalogService.getPriceHistory(productId, days),
+    enabled: Boolean(productId),
     staleTime: 60_000,
   })
 }
@@ -64,6 +84,20 @@ export function useDevices() {
     queryKey: ['devices'],
     queryFn: catalogService.getDevices,
     staleTime: 5 * 60_000,
+  })
+}
+
+export function useDeviceModelsPage(query: {
+  q?: string
+  brand?: string
+  page?: number
+  limit?: number
+}) {
+  return useQuery({
+    queryKey: ['device-models', 'page', query],
+    queryFn: () => catalogService.getDeviceModelsPage(query),
+    staleTime: 60_000,
+    placeholderData: (previous) => previous,
   })
 }
 

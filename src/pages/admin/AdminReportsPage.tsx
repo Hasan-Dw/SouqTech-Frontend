@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Pagination } from '../../components/common/Pagination'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
 import { useAdminMutations, useAdminReports } from '../../lib/hooks/useApi'
@@ -25,13 +26,15 @@ const TYPE_LABEL: Record<ReportType, string> = {
 
 export function AdminReportsPage() {
   const [filter, setFilter] = useState<ReportStatus | 'ALL'>('ALL')
-  const { data: page, isLoading } = useAdminReports({
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminReports({
     status: filter === 'ALL' ? undefined : filter,
-    limit: 50,
+    page,
+    limit: 20,
   })
   const { updateReport } = useAdminMutations()
 
-  const list = useMemo(() => page?.data ?? [], [page])
+  const list = result?.data ?? []
 
   return (
     <DashboardShell
@@ -54,7 +57,7 @@ export function AdminReportsPage() {
             <button
               key={status}
               type="button"
-              onClick={() => setFilter(status)}
+              onClick={() => { setFilter(status); setPage(1) }}
               className={cn(
                 'border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
                 filter === status
@@ -147,6 +150,15 @@ export function AdminReportsPage() {
           ))}
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
     </DashboardShell>
   )
 }

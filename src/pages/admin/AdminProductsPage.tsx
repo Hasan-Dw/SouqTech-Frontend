@@ -1,34 +1,30 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Pagination } from '../../components/common/Pagination'
 import { Skeleton } from '../../components/common/Primitives'
 import { Input } from '../../components/ui/input'
 import { adminNav } from './nav'
 import { useAdminMutations, useAdminProducts } from '../../lib/hooks/useApi'
+import { useDebouncedValue } from '../../lib/hooks/useDebouncedValue'
 import { availabilityMeta, categoryLabel, cn, formatPrice, toneDot } from '../../lib/utils'
 
 export function AdminProductsPage() {
-  const { data: page, isLoading } = useAdminProducts({ limit: 100 })
-  const { updateProduct } = useAdminMutations()
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'active' | 'inactive'>('ALL')
-
-  const products = useMemo(() => {
-    const list = page?.data ?? []
-    const normalized = query.trim().toLowerCase()
-    return list.filter((product) => {
-      const active = product.isActive !== false
-      if (statusFilter === 'active' && !active) return false
-      if (statusFilter === 'inactive' && active) return false
-      if (!normalized) return true
-      return [product.name, product.brand, product.category, product.catalogCode]
-        .join(' ')
-        .toLowerCase()
-        .includes(normalized)
-    })
-  }, [page, query, statusFilter])
+  const [page, setPage] = useState(1)
+  const debouncedQuery = useDebouncedValue(query)
+  const { data: result, isLoading, isFetching } = useAdminProducts({
+    q: debouncedQuery || undefined,
+    isActive:
+      statusFilter === 'ALL' ? undefined : statusFilter === 'active' ? 'true' : 'false',
+    page,
+    limit: 20,
+  })
+  const { updateProduct } = useAdminMutations()
+  const products = result?.data ?? []
 
   return (
     <DashboardShell
@@ -49,7 +45,7 @@ export function AdminProductsPage() {
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => { setQuery(event.target.value); setPage(1) }}
             placeholder="Search products…"
             className="h-10 max-w-xs"
             aria-label="Search products"
@@ -59,19 +55,15 @@ export function AdminProductsPage() {
               <button
                 key={status}
                 type="button"
-                onClick={() => setStatusFilter(status)}
+                onClick={() => { setStatusFilter(status); setPage(1) }}
                 className={`border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
                   statusFilter === status
                     ? 'border-signal/50 bg-signal/10 text-signal'
                     : 'border-white/12 text-muted hover:text-frost'
                 }`}
               >
-                {status} ·{' '}
-                {status === 'ALL'
-                  ? (page?.total ?? 0)
-                  : status === 'active'
-                    ? (page?.data ?? []).filter((p) => p.isActive !== false).length
-                    : (page?.data ?? []).filter((p) => p.isActive === false).length}
+                {status}
+                {status === 'ALL' && result ? ` · ${result.total}` : ''}
               </button>
             ))}
           </div>
@@ -148,13 +140,22 @@ export function AdminProductsPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       {updateProduct.isError && (
         <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-ember">
           {updateProduct.error instanceof Error ? updateProduct.error.message : 'Update failed'}
         </p>
       )}
       <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {products.length} products · hiding removes them from the public catalog · changes are audited
+        {products.length} products{result ? ` of ${result.total}` : ''} · hiding removes them from the public catalog · changes are audited
       </p>
     </DashboardShell>
   )

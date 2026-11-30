@@ -55,6 +55,20 @@
     font: inherit;
   }
 
+  select {
+    color-scheme: dark;
+  }
+
+  select option {
+    background: var(--color-deep);
+    color: var(--color-frost);
+  }
+
+  select option:checked {
+    background: var(--color-electric);
+    color: #fff;
+  }
+
   a {
     color: inherit;
     text-decoration: none;

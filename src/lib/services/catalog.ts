@@ -36,23 +36,38 @@ export interface CatalogQuery {
   brand?: string
   type?: 'device' | 'spare_part'
   sort?: 'relevance' | 'price_asc' | 'price_desc' | 'newest'
+  availability?: 'available' | 'unavailable'
   page?: number
   limit?: number
 }
 
 async function listProducts(query: CatalogQuery = {}): Promise<Product[]> {
+  const result = await searchCatalog(query)
+  return result.data
+}
+
+export async function searchCatalog(
+  query: CatalogQuery = {},
+): Promise<Paginated<Product>> {
   const params = new URLSearchParams()
   if (query.q) params.set('q', query.q)
   if (query.categoryId) params.set('categoryId', query.categoryId)
   if (query.brand) params.set('brand', query.brand)
   if (query.type) params.set('type', query.type)
   if (query.sort) params.set('sort', query.sort)
+  if (query.availability) params.set('availability', query.availability)
   params.set('page', String(query.page ?? 1))
-  params.set('limit', String(query.limit ?? 100))
+  params.set('limit', String(query.limit ?? 20))
   const qs = params.toString()
-  const path = qs ? `/search?${qs}` : `/catalog?${qs}`
+  // /catalog has no `q`/`availability` params — /search covers the full catalog
+  const path = query.q || query.availability ? `/search?${qs}` : `/catalog?${qs}`
   const result = await request<Paginated<ApiProduct>>(path)
-  return result.data.map(mapProduct)
+  return { ...result, data: result.data.map(mapProduct) }
+}
+
+export async function getCatalogBrands(): Promise<string[]> {
+  const result = await request<Paginated<ApiProduct>>('/catalog?limit=100')
+  return Array.from(new Set(result.data.map((p) => p.brand).filter(Boolean))).sort()
 }
 
 export const catalogService = {
@@ -107,6 +122,7 @@ export const catalogService = {
   },
 
   getOffersForProduct: async (productIdOrSlug: string): Promise<OfferWithMerchant[]> => {
+    if (!productIdOrSlug) return []
     const raw = await request<ApiOffer[]>(
       `/offers?product=${encodeURIComponent(productIdOrSlug)}`,
     )
@@ -117,6 +133,7 @@ export const catalogService = {
   },
 
   getOffersByMerchant: async (merchantIdOrSlug: string): Promise<OfferWithMerchant[]> => {
+    if (!merchantIdOrSlug) return []
     const raw = await request<ApiOffer[]>(
       `/offers?merchant=${encodeURIComponent(merchantIdOrSlug)}`,
     )
@@ -129,6 +146,23 @@ export const catalogService = {
   getDevices: async (): Promise<DeviceModel[]> => {
     const result = await request<Paginated<ApiDeviceModel>>('/catalog/device-models?limit=100')
     return result.data.map(mapDeviceModel)
+  },
+
+  getDeviceModelsPage: async (query: {
+    q?: string
+    brand?: string
+    page?: number
+    limit?: number
+  } = {}): Promise<Paginated<DeviceModel>> => {
+    const params = new URLSearchParams()
+    if (query.q) params.set('q', query.q)
+    if (query.brand) params.set('brand', query.brand)
+    params.set('page', String(query.page ?? 1))
+    params.set('limit', String(query.limit ?? 20))
+    const result = await request<Paginated<ApiDeviceModel>>(
+      `/catalog/device-models?${params.toString()}`,
+    )
+    return { ...result, data: result.data.map(mapDeviceModel) }
   },
 
   getDeviceBySlug: (slug: string) => catalogService.getDeviceById(slug),

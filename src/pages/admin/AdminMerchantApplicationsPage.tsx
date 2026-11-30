@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { BadgeCheck, XCircle } from 'lucide-react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
 import { Button } from '../../components/ui/button'
+import { Pagination } from '../../components/common/Pagination'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
 import { useAdminMerchants, useAdminMutations } from '../../lib/hooks/useApi'
@@ -18,27 +19,15 @@ const STATUS_TONE: Record<string, 'signal' | 'ember' | 'electric' | 'muted'> = {
 
 export function AdminMerchantApplicationsPage() {
   const [filter, setFilter] = useState<MerchantStatus | 'ALL'>('ALL')
-  const { data: merchants = [], isLoading } = useAdminMerchants(
-    filter === 'ALL' ? undefined : filter,
-  )
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminMerchants({
+    status: filter === 'ALL' ? undefined : filter,
+    page,
+    limit: 20,
+  })
   const { setMerchantStatus } = useAdminMutations()
 
-  const applications = useMemo(
-    () =>
-      merchants
-        .slice()
-        .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
-    [merchants],
-  )
-
-  const counts = useMemo(() => {
-    const map: Record<string, number> = { ALL: merchants.length }
-    for (const app of merchants) {
-      const status = app.status ?? 'PENDING'
-      map[status] = (map[status] ?? 0) + 1
-    }
-    return map
-  }, [merchants])
+  const applications = result?.data ?? []
 
   return (
     <DashboardShell
@@ -61,7 +50,7 @@ export function AdminMerchantApplicationsPage() {
             <button
               key={status}
               type="button"
-              onClick={() => setFilter(status)}
+              onClick={() => { setFilter(status); setPage(1) }}
               className={cn(
                 'border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors',
                 filter === status
@@ -69,7 +58,7 @@ export function AdminMerchantApplicationsPage() {
                   : 'border-white/12 text-muted hover:border-white/30 hover:text-frost',
               )}
             >
-              {status.replace('_', ' ')} · {counts[status] ?? 0}
+              {status.replace('_', ' ')}
             </button>
           ))}
         </div>
@@ -177,6 +166,15 @@ export function AdminMerchantApplicationsPage() {
           })}
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       {setMerchantStatus.isError && (
         <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-ember">
           {setMerchantStatus.error instanceof Error

@@ -110,11 +110,12 @@ export function useAdminStats() {
   return useQuery({ queryKey: ['admin', 'stats'], queryFn: adminService.getStats, staleTime: 30_000 })
 }
 
-export function useAdminMerchants(status?: string) {
+export function useAdminMerchants(params: Parameters<typeof adminService.getMerchants>[0]) {
   return useQuery({
-    queryKey: ['admin', 'merchants', status ?? 'all'],
-    queryFn: () => adminService.getMerchants(status as never),
+    queryKey: ['admin', 'merchants', params],
+    queryFn: () => adminService.getMerchants(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -123,6 +124,7 @@ export function useAdminUsers(params: Parameters<typeof adminService.getUsers>[0
     queryKey: ['admin', 'users', params],
     queryFn: () => adminService.getUsers(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -131,6 +133,16 @@ export function useAdminProducts(params: Parameters<typeof adminService.getProdu
     queryKey: ['admin', 'products', params],
     queryFn: () => adminService.getProducts(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useAdminDeviceModels(params: Parameters<typeof adminService.getDeviceModels>[0]) {
+  return useQuery({
+    queryKey: ['admin', 'device-models', params],
+    queryFn: () => adminService.getDeviceModels(params),
+    staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -139,6 +151,7 @@ export function useAdminOffers(params: Parameters<typeof adminService.getOffers>
     queryKey: ['admin', 'offers', params],
     queryFn: () => adminService.getOffers(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -147,6 +160,7 @@ export function useAdminReports(params: Parameters<typeof adminService.getReport
     queryKey: ['admin', 'reports', params],
     queryFn: () => adminService.getReports(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -155,6 +169,7 @@ export function useAdminAuditLogs(params: Parameters<typeof adminService.getAudi
     queryKey: ['admin', 'audit-logs', params],
     queryFn: () => adminService.getAuditLogs(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 
@@ -163,6 +178,7 @@ export function useAdminCompatibilities(params: Parameters<typeof adminService.g
     queryKey: ['admin', 'compatibilities', params],
     queryFn: () => adminService.getCompatibilities(params),
     staleTime: 30_000,
+    placeholderData: (previous) => previous,
   })
 }
 

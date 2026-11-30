@@ -3,23 +3,24 @@ import { Link } from 'react-router-dom'
 import { Monitor } from 'lucide-react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
+import { Pagination } from '../../components/common/Pagination'
 import { Input } from '../../components/ui/input'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
-import { useDevices } from '../../lib/hooks/useCatalog'
+import { useDeviceModelsPage } from '../../lib/hooks/useCatalog'
+import { useDebouncedValue } from '../../lib/hooks/useDebouncedValue'
 import type { CompatibilityStatus } from '../../types'
 
 export function AdminDevicesPage() {
-  const { data: devices = [], isLoading } = useDevices()
   const [query, setQuery] = useState('')
-
-  const normalized = query.trim().toLowerCase()
-  const filtered = devices.filter((device) =>
-    [device.name, device.brand, device.subtitle, device.catalogCode]
-      .join(' ')
-      .toLowerCase()
-      .includes(normalized),
-  )
+  const [page, setPage] = useState(1)
+  const debouncedQuery = useDebouncedValue(query)
+  const { data: result, isLoading, isFetching } = useDeviceModelsPage({
+    q: debouncedQuery || undefined,
+    page,
+    limit: 20,
+  })
+  const devices = result?.data ?? []
 
   return (
     <DashboardShell
@@ -39,7 +40,10 @@ export function AdminDevicesPage() {
         </h1>
         <Input
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value)
+            setPage(1)
+          }}
           placeholder="Search devices…"
           className="mt-5 h-10 max-w-xs"
           aria-label="Search devices"
@@ -52,9 +56,13 @@ export function AdminDevicesPage() {
             <Skeleton key={row} className="h-44" />
           ))}
         </div>
+      ) : devices.length === 0 ? (
+        <p className="border border-dashed border-white/15 px-5 py-10 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+          No devices match that search.
+        </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {filtered.map((device) => {
+          {devices.map((device) => {
             const compatibility = (device as { compatibility?: { status: CompatibilityStatus }[] })
               .compatibility
             const confirmed = (compatibility ?? []).filter((p) => p.status === 'CONFIRMED').length
@@ -92,8 +100,17 @@ export function AdminDevicesPage() {
           })}
         </div>
       )}
-      <p className="mt-6 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {filtered.length} devices · manage records in the compatibility tab
+      <Pagination
+        className="mt-6"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 20}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
+      <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
+        {devices.length} devices{result ? ` of ${result.total}` : ''} · manage records in the compatibility tab
       </p>
     </DashboardShell>
   )

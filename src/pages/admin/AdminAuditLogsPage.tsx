@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DashboardShell } from '../../components/dashboard/DashboardShell'
 import { Badge } from '../../components/ui/badge'
+import { Pagination } from '../../components/common/Pagination'
 import { Input } from '../../components/ui/input'
 import { Skeleton } from '../../components/common/Primitives'
 import { adminNav } from './nav'
@@ -15,9 +16,10 @@ const ROLE_TONE: Record<string, 'ember' | 'signal' | 'electric' | 'muted'> = {
 
 export function AdminAuditLogsPage() {
   const [query, setQuery] = useState('')
-  const { data: page, isLoading } = useAdminAuditLogs({ limit: 100 })
+  const [page, setPage] = useState(1)
+  const { data: result, isLoading, isFetching } = useAdminAuditLogs({ page, limit: 50 })
 
-  const logs = page?.data ?? []
+  const logs = result?.data ?? []
   const filtered = logs.filter((log) => {
     if (!query.trim()) return true
     return [log.actor?.email, log.actor?.fullName, log.action, log.entityType, log.detail]
@@ -104,8 +106,17 @@ export function AdminAuditLogsPage() {
           </table>
         </div>
       )}
+      <Pagination
+        className="mt-4"
+        page={result?.page ?? page}
+        totalPages={result?.totalPages ?? 1}
+        total={result?.total}
+        limit={result?.limit ?? 50}
+        isLoading={isFetching}
+        onPageChange={setPage}
+      />
       <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.12em] text-muted/60">
-        {filtered.length} events · append-only
+        {filtered.length} events{result ? ` of ${result.total}` : ''} · append-only
       </p>
     </DashboardShell>
   )
