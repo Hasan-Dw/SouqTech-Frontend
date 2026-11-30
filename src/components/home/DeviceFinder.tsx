@@ -172,7 +172,7 @@ function CompatibilityPanel({ device }: { device: Device }) {
 
 export function DeviceFinder() {
   const [page, setPage] = useState(1)
-  const { data: result, isLoading, isFetching } = useDeviceModelsPage({ page, limit: 8 })
+  const { data: result, isLoading, isFetching } = useDeviceModelsPage({ page, limit: 4 })
   const devices = result?.data ?? []
   const total = result?.total ?? 0
   const [activeId, setActiveId] = useState<string | null>(null)
