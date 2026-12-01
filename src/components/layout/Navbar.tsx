@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   AnimatePresence,
   motion,
@@ -7,10 +7,11 @@ import {
   useScroll,
   useSpring,
 } from 'motion/react'
-import { Heart, Menu, Search, User, X } from 'lucide-react'
+import { Heart, LogOut, Menu, Search, User, X } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { useMarketStore } from '../../store/useMarketStore'
 import { useUiStore } from '../../store/useUiStore'
+import { roleHome, useAuthStore } from '../../store/useAuthStore'
 import { LogoLockup } from '../brand/Logo'
 import { Button } from '../ui/button'
 
@@ -26,6 +27,12 @@ export function Navbar() {
   const location = useLocation()
   const [scrolled, setScrolled] = useState(false)
   const [hovered, setHovered] = useState<number | null>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const token = useAuthStore((state) => state.token)
+  const user = useAuthStore((state) => state.user)
+  const logout = useAuthStore((state) => state.logout)
   const { scrollY, scrollYProgress } = useScroll()
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 })
   const favorites = useMarketStore((state) => state.favorites.length)
@@ -37,7 +44,26 @@ export function Navbar() {
 
   useEffect(() => {
     setMenuOpen(false)
+    setAccountOpen(false)
   }, [location.pathname, setMenuOpen])
+
+  useEffect(() => {
+    if (!accountOpen) return undefined
+    const onPointerDown = (event: PointerEvent) => {
+      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
+        setAccountOpen(false)
+      }
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setAccountOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [accountOpen])
 
   useEffect(() => {
     if (!menuOpen) return undefined
@@ -58,8 +84,10 @@ export function Navbar() {
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-500',
         scrolled
-          ? 'border-b border-white/10 bg-[#060b14]/92 backdrop-blur-xl'
-          : 'border-b border-transparent bg-transparent',
+          ? 'border-b border-white/10 bg-[#060b14]'
+          : location.pathname === '/'
+            ? 'border-b border-transparent bg-transparent'
+            : 'border-b border-white/10 bg-[#060b14]',
       )}
     >
       <div
@@ -140,13 +168,72 @@ export function Navbar() {
             )}
           </Link>
 
-          <Link
-            to="/login"
-            aria-label="Account access"
-            className="hidden h-9 w-9 items-center justify-center rounded-full border border-transparent text-muted transition-colors hover:border-white/15 hover:bg-white/[0.04] hover:text-frost sm:flex"
-          >
-            <User size={15} />
-          </Link>
+          <div ref={accountRef} className="relative hidden sm:block">
+            {token ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAccountOpen((open) => !open)}
+                  aria-label="Account menu"
+                  aria-expanded={accountOpen}
+                  className={cn(
+                    'flex h-9 w-9 items-center justify-center rounded-full border transition-colors',
+                    accountOpen
+                      ? 'border-signal/40 bg-signal/10 text-signal'
+                      : 'border-transparent text-muted hover:border-white/15 hover:bg-white/[0.04] hover:text-frost',
+                  )}
+                >
+                  <User size={15} />
+                </button>
+                <AnimatePresence>
+                  {accountOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="absolute right-0 top-11 w-52 overflow-hidden border border-white/12 bg-[#0a1120] shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)]"
+                    >
+                      <div className="border-b border-white/10 px-4 py-3">
+                        <p className="truncate font-display text-[13px] text-frost">
+                          {user?.name ?? 'Account'}
+                        </p>
+                        <p className="truncate font-mono text-[9px] uppercase tracking-[0.1em] text-muted">
+                          {user?.role ?? 'customer'}
+                        </p>
+                      </div>
+                      <Link
+                        to={user ? roleHome(user.role) : '/account'}
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.12em] text-chrome/70 transition-colors hover:bg-white/[0.05] hover:text-frost"
+                      >
+                        <User size={13} /> Dashboard
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountOpen(false)
+                          logout()
+                          navigate('/')
+                        }}
+                        className="flex w-full items-center gap-2.5 px-4 py-3 font-mono text-[10px] uppercase tracking-[0.12em] text-ember/80 transition-colors hover:bg-ember/[0.08] hover:text-ember"
+                      >
+                        <LogOut size={13} /> Sign out
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                aria-label="Account access"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-muted transition-colors hover:border-white/15 hover:bg-white/[0.04] hover:text-frost"
+              >
+                <User size={15} />
+              </Link>
+            )}
+          </div>
 
           <Button asChild size="sm" className="ml-1 hidden xl:inline-flex">
             <Link to="/merchant/dashboard">Sell on SouqTech</Link>
@@ -215,9 +302,29 @@ export function Navbar() {
                 <Button asChild variant="ghost">
                   <Link to="/account/favorites">Favourites {favorites > 0 && `(${favorites})`}</Link>
                 </Button>
-                <Button asChild variant="ghost">
-                  <Link to="/login">Account</Link>
-                </Button>
+                {token ? (
+                  <>
+                    <Button asChild variant="ghost">
+                      <Link to={user ? roleHome(user.role) : '/account'} onClick={() => setMenuOpen(false)}>
+                        Dashboard
+                      </Link>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setMenuOpen(false)
+                        logout()
+                        navigate('/')
+                      }}
+                    >
+                      <LogOut size={14} /> Sign out
+                    </Button>
+                  </>
+                ) : (
+                  <Button asChild variant="ghost">
+                    <Link to="/login" onClick={() => setMenuOpen(false)}>Account</Link>
+                  </Button>
+                )}
                 <Button asChild>
                   <Link to="/merchant/dashboard">Sell on SouqTech</Link>
                 </Button>
