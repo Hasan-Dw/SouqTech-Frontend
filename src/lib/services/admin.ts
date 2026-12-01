@@ -32,7 +32,34 @@ function qs(params: Record<string, string | number | boolean | undefined>): stri
 }
 
 export const adminService = {
-  getStats: () => request<AdminStats>('/admin/stats', auth),
+  getStats: async (): Promise<AdminStats> => {
+    const raw = await request<{
+      users?: { byRole?: Record<string, number>; byStatus?: Record<string, number> }
+      merchants?: { byStatus?: Record<string, number> }
+      products?: { active?: number; inactive?: number; byType?: Record<string, number> }
+      offers?: { byStatus?: Record<string, number> }
+      compatibilities?: { byStatus?: Record<string, number> }
+      reports?: { byStatus?: Record<string, number> }
+      deviceModels?: { total?: number }
+      categories?: { total?: number }
+    }>('/admin/stats', auth)
+    const sum = (o?: Record<string, number>) =>
+      Object.values(o ?? {}).reduce((a, b) => a + b, 0)
+    const merchantStatuses = raw.merchants?.byStatus ?? {}
+    const reportStatuses = raw.reports?.byStatus ?? {}
+    const activeProducts = raw.products?.active ?? 0
+    return {
+      users: sum(raw.users?.byRole),
+      merchants: merchantStatuses['approved'] ?? 0,
+      totalMerchants: sum(merchantStatuses),
+      products: activeProducts,
+      totalProducts: activeProducts + (raw.products?.inactive ?? 0),
+      offers: sum(raw.offers?.byStatus),
+      compatibilities: sum(raw.compatibilities?.byStatus),
+      openReports:
+        reportStatuses['open'] ?? reportStatuses['pending'] ?? sum(reportStatuses),
+    }
+  },
 
   getMerchants: (params: { status?: MerchantStatus; page?: number; limit?: number }) =>
     request<Paginated<ApiMerchant>>(`/admin/merchants${qs({

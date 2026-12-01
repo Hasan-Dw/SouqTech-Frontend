@@ -182,8 +182,12 @@ export const catalogService = {
     }
   },
 
-  getCompatibilityForPart: (partId: string) =>
-    request<ApiCompatibility[]>(`/compatibility?partId=${encodeURIComponent(partId)}`),
+  getCompatibilityForPart: async (partId: string) => {
+    const result = await request<Paginated<ApiCompatibility>>(
+      `/compatibility?partId=${encodeURIComponent(partId)}&limit=100`,
+    )
+    return result.data
+  },
 
   getCompatibleParts: async (deviceModelId: string): Promise<CompatibilityPart[]> => {
     try {
@@ -198,10 +202,10 @@ export const catalogService = {
   },
 
   getMerchants: async (type?: 'store' | 'workshop'): Promise<Merchant[]> => {
-    const raw = await request<ApiMerchant[]>(
-      `/merchants${type ? `?type=${type}` : ''}`,
+    const result = await request<Paginated<ApiMerchant>>(
+      `/merchants?limit=100${type ? `&type=${type}` : ''}`,
     )
-    return raw.map(mapMerchant)
+    return result.data.map(mapMerchant)
   },
 
   getMerchantBySlug: async (slug: string): Promise<Merchant | null> => {
@@ -217,8 +221,10 @@ export const catalogService = {
   getMerchantDetails: (merchantId: string) => catalogService.getMerchantBySlug(merchantId),
 
   getWorkshops: async (): Promise<Workshop[]> => {
-    const raw = await request<ApiMerchant[]>('/merchants?type=workshop')
-    return raw.map(mapWorkshop)
+    const result = await request<Paginated<ApiMerchant>>(
+      '/merchants?type=workshop&limit=100',
+    )
+    return result.data.map(mapWorkshop)
   },
 
   getWorkshopBySlug: async (slug: string): Promise<Workshop | null> => {
@@ -251,18 +257,20 @@ export const catalogService = {
 
   getMarketStats: async (): Promise<MarketStats> => {
     const raw = await request<{
-      products: number
-      offers: number
-      deviceModels: number
-      categories: number
-      merchants: number
+      totalProducts: number
+      totalDevices: number
+      totalSpareParts: number
+      totalDeviceModels: number
+      totalMerchants: number
+      totalOffers: number
+      totalCategories: number
     }>('/stats')
     return {
-      products: raw.products,
-      merchants: raw.merchants,
-      offers: raw.offers,
-      deviceModels: raw.deviceModels,
-      categories: raw.categories,
+      products: raw.totalProducts,
+      merchants: raw.totalMerchants,
+      offers: raw.totalOffers,
+      deviceModels: raw.totalDeviceModels,
+      categories: raw.totalCategories,
     }
   },
 
