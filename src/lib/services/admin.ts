@@ -189,8 +189,11 @@ export const adminService = {
 }
 
 export const reportsService = {
-  submit: (input: { type: string; entityType: string; entityId: string; subject?: string; detail: string }) =>
-    request<unknown>('/reports', { method: 'POST', body: JSON.stringify(input) }),
+  submit: (input: {
+    type: 'product' | 'merchant' | 'offer'
+    targetId: string
+    reason: string
+  }) => request<unknown>('/reports', { method: 'POST', body: JSON.stringify(input) }),
 }
 
 export interface AdminDeviceModel {

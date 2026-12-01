@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { reportsService } from '../../lib/services/admin'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ArrowUpRight, Send, ShieldCheck } from 'lucide-react'
@@ -58,24 +57,15 @@ const columns = [
 ]
 
 export function Footer() {
-  const [submitted, setSubmitted] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<NewsletterValues>({ resolver: zodResolver(newsletterSchema) })
 
-  const onSubmit = async (values: NewsletterValues) => {
-    await reportsService.submit({
-      type: 'other',
-      entityType: 'newsletter',
-      entityId: 'signup',
-      subject: 'Newsletter signup',
-      detail: `Newsletter subscription request from ${values.email}`,
-    })
-    setSubmitted(true)
-    reset()
+  const onSubmit = (_values: NewsletterValues) => {
+    setUnavailable(true)
   }
 
   return (
@@ -123,9 +113,9 @@ export function Footer() {
                       {errors.email.message}
                     </p>
                   )}
-                  {submitted && !errors.email && (
-                    <p className="font-mono text-[9px] uppercase tracking-[0.08em] text-signal">
-                      You're on the list. Watch your inbox.
+                  {unavailable && !errors.email && (
+                    <p className="font-mono text-[9px] uppercase tracking-[0.08em] text-ember">
+                      Newsletter signup is temporarily unavailable.
                     </p>
                   )}
                 </div>

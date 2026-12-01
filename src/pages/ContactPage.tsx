@@ -2,16 +2,13 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { motion } from 'motion/react'
-import { CheckCircle2, Mail, MapPin, MessageSquare, Phone, Send } from 'lucide-react'
+import { Mail, MapPin, MessageSquare, Phone, Send } from 'lucide-react'
 import { PageHero } from '../components/common/PageHero'
 import { Reveal } from '../components/common/SectionHeader'
 import { Field } from '../components/common/Form'
 import { Button } from '../components/ui/button'
 import { Input } from '../components/ui/input'
 import { Select } from '../components/common/Form'
-import { reportsService } from '../lib/services/admin'
-import { ApiError } from '../lib/api/client'
 
 const schema = z.object({
   name: z.string().min(2, 'Name is required'),
@@ -39,33 +36,18 @@ const topics = [
 ]
 
 export function ContactPage() {
-  const [sent, setSent] = useState(false)
   const {
     register,
     handleSubmit,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<Values>({ resolver: zodResolver(schema) })
 
   const [error, setError] = useState<string | null>(null)
 
-  const onSubmit = async (values: Values) => {
-    setError(null)
-    try {
-      await reportsService.submit({
-        type: 'other',
-        entityType: 'contact',
-        entityId: 'general',
-        subject: values.topic,
-        detail: `From ${values.name} <${values.email}>
-
-${values.message}`,
-      })
-      setSent(true)
-      reset()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not send your message. Please try again.')
-    }
+  const onSubmit = (_values: Values) => {
+    setError(
+      'Online messaging is temporarily unavailable — please reach us via the email or phone channels on the left.',
+    )
   }
 
   return (
@@ -118,31 +100,10 @@ ${values.message}`,
               <div className="border border-white/10 bg-[#0a1120]/80 p-6 sm:p-8">
                 <div className="mb-6 flex items-center justify-between border-b border-white/10 pb-4">
                   <span className="eyebrow text-muted">Send a message</span>
-                  <span className="micro text-muted/60">delivered to the SouqTech team</span>
+                  <span className="micro text-muted/60">reach us through the channels on the left</span>
                 </div>
 
-                {sent ? (
-                  <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col items-center justify-center py-16 text-center"
-                  >
-                    <CheckCircle2 size={36} className="mb-4 text-signal" />
-                    <h3 className="display-md text-frost">Message received.</h3>
-                    <p className="mt-2 max-w-sm text-[13px] text-muted">
-                      Your message was delivered to the SouqTech team — expect a reply at the
-                      email you provided.
-                    </p>
-                    <Button
-                      variant="ghost"
-                      className="mt-6"
-                      onClick={() => setSent(false)}
-                    >
-                      Send another
-                    </Button>
-                  </motion.div>
-                ) : (
-                  <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
+                <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4 sm:grid-cols-2">
                     <Field label="Name" error={errors.name?.message}>
                       <Input {...register('name')} placeholder="Your name" autoComplete="name" />
                     </Field>
@@ -176,8 +137,7 @@ ${values.message}`,
                         <Send size={14} /> {isSubmitting ? 'Sending…' : 'Send message'}
                       </Button>
                     </div>
-                  </form>
-                )}
+                </form>
               </div>
             </Reveal>
           </div>
