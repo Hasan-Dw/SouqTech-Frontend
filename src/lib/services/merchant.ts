@@ -90,8 +90,10 @@ export const merchantService = {
     }).then(mapMerchant),
 
   myOffers: async (): Promise<Offer[]> => {
-    const raw = await request<ApiOffer[]>('/offers/mine', { auth: true })
-    return raw.map(mapOffer)
+    const result = await request<Paginated<ApiOffer>>('/offers/mine?limit=100', {
+      auth: true,
+    })
+    return result.data.map(mapOffer)
   },
 
   createOffer: (input: {
