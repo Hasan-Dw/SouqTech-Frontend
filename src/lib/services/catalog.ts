@@ -1,4 +1,4 @@
-import { request, type Paginated } from '../api/client'
+import { ApiError, request, type Paginated } from '../api/client'
 import {
   docId,
   mapCategory,
@@ -80,8 +80,9 @@ export const catalogService = {
     try {
       const raw = await request<ApiCategory>(`/categories/${slug}`)
       return mapCategory(raw)
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
     }
   },
 
@@ -102,8 +103,9 @@ export const catalogService = {
     try {
       const raw = await request<ApiProduct>(`/catalog/${slug}`)
       return mapProduct(raw)
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
     }
   },
 
@@ -111,8 +113,9 @@ export const catalogService = {
     try {
       const raw = await request<ApiProduct>(`/catalog/${id}`)
       return mapProduct(raw)
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
     }
   },
 
@@ -173,8 +176,9 @@ export const catalogService = {
       const model = mapDeviceModel(raw)
       const parts = await catalogService.getCompatibleParts(model.id)
       return { ...model, compatibility: parts }
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
     }
   },
 
@@ -187,8 +191,9 @@ export const catalogService = {
         `/compatibility/device-models/${deviceModelId}/parts`,
       )
       return raw.map(mapCompatibilityPart).filter((p): p is CompatibilityPart => Boolean(p))
-    } catch {
-      return []
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return []
+      throw error
     }
   },
 
@@ -203,8 +208,9 @@ export const catalogService = {
     try {
       const raw = await request<ApiMerchant>(`/merchants/${slug}`)
       return mapMerchant(raw)
-    } catch {
-      return null
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
     }
   },
 

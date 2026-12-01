@@ -67,8 +67,12 @@ export function ProfilePage() {
       })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
-    } catch {
-      setError('Could not save your profile. Please try again.')
+    } catch (error) {
+      setError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Could not save your profile. Please try again.',
+      )
     }
   }
 

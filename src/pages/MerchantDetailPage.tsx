@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Clock, Mail, MapPin, Phone, Store } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BadgeCheck, Clock, Mail, MapPin, Phone, Store } from 'lucide-react'
 import { PageHero } from '../components/common/PageHero'
 import { EmptyState } from '../components/common/EmptyState'
 import { Skeleton } from '../components/common/Primitives'
@@ -10,7 +10,7 @@ import { availabilityMeta, cn, formatPrice, toneDot } from '../lib/utils'
 
 export function MerchantDetailPage() {
   const { slug = '' } = useParams()
-  const { data: merchant, isLoading } = useMerchantBySlug(slug)
+  const { data: merchant, isLoading, isError, error, refetch } = useMerchantBySlug(slug)
   const { data: details } = useMerchantDetails(merchant?.id)
   const { data: offers = [], isLoading: offersLoading } = useMerchantOffers(merchant?.id)
 
@@ -20,6 +20,25 @@ export function MerchantDetailPage() {
         <div className="container-st grid gap-8 lg:grid-cols-12">
           <Skeleton className="h-64 lg:col-span-4" />
           <Skeleton className="h-96 lg:col-span-8" />
+        </div>
+      </section>
+    )
+  }
+
+  if (isError) {
+    return (
+      <section className="section-void pb-32 pt-40">
+        <div className="container-st">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load this page."
+            copy={error instanceof Error ? error.message : 'The request failed.'}
+            action={
+              <Button variant="ghost" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+          />
         </div>
       </section>
     )

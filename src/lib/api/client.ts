@@ -81,13 +81,19 @@ export async function request<T>(
     }
 
     if (!response.ok) {
+      // Success envelope: { success, data, ... }
+      // Error shape (HttpExceptionFilter): { statusCode, message, error, timestamp, path }
       const envelope = isEnvelope(body) ? body : null
-      const rawMessage = envelope?.message
+      const bodyMessage =
+        typeof body === 'object' && body !== null && 'message' in body
+          ? (body as { message?: unknown }).message
+          : undefined
+      const rawMessage = envelope?.message ?? bodyMessage
       const message = Array.isArray(rawMessage)
         ? rawMessage.join(', ')
-        : typeof rawMessage === 'string'
+        : typeof rawMessage === 'string' && rawMessage.trim()
           ? rawMessage
-          : `Request failed with status ${response.status}`
+          : fallbackMessage(response.status)
       throw new ApiError(
         message,
         response.status,
@@ -99,8 +105,10 @@ export async function request<T>(
               ? 'NOT_FOUND'
               : response.status === 409
                 ? 'CONFLICT'
-                : 'REQUEST_FAILED',
-        envelope?.message,
+                : response.status === 429
+                  ? 'RATE_LIMITED'
+                  : 'REQUEST_FAILED',
+        rawMessage,
       )
     }
 
@@ -134,6 +142,27 @@ export async function request<T>(
     )
   } finally {
     clearTimeout(timeout)
+  }
+}
+
+function fallbackMessage(status: number): string {
+  switch (status) {
+    case 400:
+      return 'The request was invalid. Please check the entered values and try again.'
+    case 401:
+      return 'Your session has expired or you are not signed in. Please log in again.'
+    case 403:
+      return 'Your account does not have permission to perform this action.'
+    case 404:
+      return 'The requested item could not be found or is no longer available.'
+    case 409:
+      return 'This conflicts with existing data. Please refresh and try again.'
+    case 429:
+      return 'Too many requests. Please wait a moment and try again.'
+    default:
+      return status >= 500
+        ? 'The server encountered an error. Please try again later.'
+        : `Request failed with status ${status}`
   }
 }
 

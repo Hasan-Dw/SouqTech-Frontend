@@ -28,6 +28,8 @@ export interface ApiCategory {
   comparisonGroup?: string
   productCount?: number
   children?: ApiCategory[]
+  image?: string
+  images?: string[]
 }
 
 export interface ApiOffer {
@@ -101,6 +103,8 @@ export interface ApiProduct {
   comparisonGroup?: string
   isActive?: boolean
   offers?: ApiOffer[]
+  image?: string
+  images?: string[]
   offerCount?: number
   minPrice?: number | null
   latestOfferAt?: string | null
@@ -121,6 +125,8 @@ export interface ApiDeviceModel {
   category?: string | ApiCategory | null
   specifications?: Record<string, string | number | boolean>
   isActive?: boolean
+  image?: string
+  images?: string[]
   createdAt?: string
 }
 
@@ -223,7 +229,7 @@ export function mapCategory(raw: ApiCategory): Category {
     comparisonGroup: raw.comparisonGroup ?? raw.slug,
     productCount: raw.productCount,
     count: raw.productCount,
-    image: pickImage(raw.name, raw.slug),
+    image: raw.images?.[0] ?? raw.image ?? pickImage(raw.name, raw.slug),
     code: raw.slug.slice(0, 4).toUpperCase(),
     children: raw.children?.map(mapCategory),
   }
@@ -257,7 +263,8 @@ export function mapProduct(raw: ApiProduct): Product {
     category: categorySlug,
     categoryName: category?.name,
     type: raw.type ?? 'device',
-    image: pickImage(raw.name, raw.brand, categorySlug, raw.type),
+    image:
+      raw.images?.[0] ?? raw.image ?? pickImage(raw.name, raw.brand, categorySlug, raw.type),
     summary: '',
     specs,
     priceFrom: raw.minPrice ?? cheapest?.price ?? null,
@@ -319,6 +326,7 @@ export function mapMerchant(raw: ApiMerchant): Merchant {
     address: raw.address,
     verified: raw.status === 'approved' || !raw.status,
     status: (raw.status?.toUpperCase() as Merchant['status']) ?? 'APPROVED',
+    statusReason: raw.statusReason,
     since: yearOf(raw.createdAt),
     specialties: raw.specialties ?? [],
     monogram: initials(raw.name),
@@ -371,7 +379,12 @@ export function mapDeviceModel(raw: ApiDeviceModel): DeviceModel {
   const category =
     typeof raw.category === 'object' && raw.category ? raw.category : null
   const categorySlug = category?.slug ?? (typeof raw.category === 'string' ? raw.category : '')
-  const name = `${raw.brand} ${raw.model}`
+  const model = String(raw.model ?? '')
+  const brand = String(raw.brand ?? '')
+  const name =
+    brand && model.toLowerCase().startsWith(brand.toLowerCase())
+      ? model
+      : `${brand} ${model}`.trim()
   return {
     id: docId(raw),
     slug: docId(raw),
@@ -383,7 +396,8 @@ export function mapDeviceModel(raw: ApiDeviceModel): DeviceModel {
     model: raw.model,
     modelNumber: raw.modelNumber,
     year: yearOf(raw.createdAt),
-    image: pickImage(raw.brand, raw.model, categorySlug),
+    image:
+      raw.images?.[0] ?? raw.image ?? pickImage(raw.brand, raw.model, categorySlug),
     catalogCode: raw.modelNumber ?? docId(raw).slice(-8).toUpperCase(),
     categorySlug,
     specifications: raw.specifications,

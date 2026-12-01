@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
   BadgeCheck,
@@ -35,7 +36,7 @@ import {
 
 export function ProductDetailPage() {
   const { slug = '' } = useParams()
-  const { data: product, isLoading } = useProductBySlug(slug)
+  const { data: product, isLoading, isError, error, refetch } = useProductBySlug(slug)
   const { data: offers = [], isLoading: offersLoading } = useOffers(product?.id ?? '')
   const { data: allProducts = [] } = useAllProducts()
 
@@ -57,6 +58,25 @@ export function ProductDetailPage() {
             <Skeleton className="h-4 w-1/3" />
             <Skeleton className="h-32 w-full" />
           </div>
+        </div>
+      </section>
+    )
+  }
+
+  if (isError) {
+    return (
+      <section className="section-void pb-32 pt-40">
+        <div className="container-st">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load this page."
+            copy={error instanceof Error ? error.message : 'The request failed.'}
+            action={
+              <Button variant="ghost" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+          />
         </div>
       </section>
     )

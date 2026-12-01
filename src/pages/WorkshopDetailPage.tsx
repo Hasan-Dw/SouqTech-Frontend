@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, BadgeCheck, Clock, MapPin } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BadgeCheck, Clock, MapPin } from 'lucide-react'
 import { PageHero } from '../components/common/PageHero'
 import { EmptyState } from '../components/common/EmptyState'
 import { Skeleton } from '../components/common/Primitives'
@@ -10,7 +10,7 @@ import { formatPrice } from '../lib/utils'
 
 export function WorkshopDetailPage() {
   const { slug = '' } = useParams()
-  const { data: workshop, isLoading } = useWorkshopBySlug(slug)
+  const { data: workshop, isLoading, isError, error, refetch } = useWorkshopBySlug(slug)
   const services = workshop?.services ?? []
   const { data: parts = [] } = useSpareParts()
 
@@ -19,6 +19,25 @@ export function WorkshopDetailPage() {
       <section className="section-void pb-24 pt-32">
         <div className="container-st">
           <Skeleton className="h-72 w-full" />
+        </div>
+      </section>
+    )
+  }
+
+  if (isError) {
+    return (
+      <section className="section-void pb-32 pt-40">
+        <div className="container-st">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load this page."
+            copy={error instanceof Error ? error.message : 'The request failed.'}
+            action={
+              <Button variant="ghost" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+          />
         </div>
       </section>
     )

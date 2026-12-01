@@ -8,7 +8,7 @@ import { useMerchantContext, merchantNav } from './context'
 import { availabilityMeta, cn, formatPrice, toneDot } from '../../lib/utils'
 
 export function MerchantDashboardPage() {
-  const { offers, products, isLoading, pending, merchant } = useMerchantContext()
+  const { offers, products, isLoading, merchant } = useMerchantContext()
 
   const inStock = offers.filter((offer) => offer.availability === 'IN_STOCK').length
   const avgPrice = offers.length
@@ -38,10 +38,13 @@ export function MerchantDashboardPage() {
         <h1 className="display-md text-frost">
           Good to see you, <em className="serif-accent signal-text">seller.</em>
         </h1>
-        {pending && (
+        {merchant && merchant.status !== 'APPROVED' && (
           <p className="mt-3 max-w-[56ch] border border-ember/30 bg-ember/[0.06] px-4 py-3 text-[12.5px] leading-relaxed text-chrome/70">
-            Your merchant application is <strong className="text-ember">{merchant?.status?.toLowerCase()}</strong>.
-            You can prepare offers now, but they only go live once an admin approves your storefront.
+            Your merchant application is{' '}
+            <strong className="text-ember">{merchant.status?.toLowerCase() ?? 'pending'}</strong>
+            {merchant.statusReason ? ` — ${merchant.statusReason}` : '.'}
+            {merchant.status === 'PENDING' &&
+              ' You can prepare offers now, but they only go live once an admin approves your storefront.'}
           </p>
         )}
         <p className="mt-2 max-w-[56ch] text-[14px] text-chrome/55">

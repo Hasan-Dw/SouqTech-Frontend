@@ -91,6 +91,7 @@ export interface Merchant {
   reviewCount?: number
   verified: boolean
   status?: MerchantStatus
+  statusReason?: string
   since: number
   specialties: string[]
   monogram: string

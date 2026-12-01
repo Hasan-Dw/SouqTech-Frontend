@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowUpRight } from 'lucide-react'
 import { PageHero } from '../components/common/PageHero'
 import { EmptyState } from '../components/common/EmptyState'
 import { Skeleton } from '../components/common/Primitives'
@@ -12,7 +12,7 @@ import { compatibilityMeta, toneClasses, toneDot } from '../lib/utils'
 
 export function DeviceDetailPage() {
   const { slug = '' } = useParams()
-  const { data: device, isLoading } = useDeviceBySlug(slug)
+  const { data: device, isLoading, isError, error, refetch } = useDeviceBySlug(slug)
   const { data: devices = [] } = useDevices()
   const { data: parts = [] } = useSpareParts()
 
@@ -26,6 +26,25 @@ export function DeviceDetailPage() {
       <section className="section-void pb-24 pt-32">
         <div className="container-st">
           <Skeleton className="h-64 w-full" />
+        </div>
+      </section>
+    )
+  }
+
+  if (isError) {
+    return (
+      <section className="section-void pb-32 pt-40">
+        <div className="container-st">
+          <EmptyState
+            icon={AlertTriangle}
+            title="Could not load this page."
+            copy={error instanceof Error ? error.message : 'The request failed.'}
+            action={
+              <Button variant="ghost" onClick={() => refetch()}>
+                Try again
+              </Button>
+            }
+          />
         </div>
       </section>
     )

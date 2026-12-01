@@ -185,7 +185,9 @@ function mapAdminDeviceModel(raw: Record<string, unknown>): AdminDeviceModel {
     modelNumber: raw.modelNumber as string | undefined,
     year: raw.year as number | undefined,
     catalogCode: raw.catalogCode as string | undefined,
-    image: raw.image as string | undefined,
+    image:
+      (raw.images as string[] | undefined)?.[0] ??
+      (raw.image as string | undefined),
     slug: raw.slug as string | undefined,
   }
 }
